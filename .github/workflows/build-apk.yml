@@ -46,6 +46,11 @@ jobs:
           cp -a /tmp/android-cmdline/cmdline-tools/. "$SDK/cmdline-tools/latest/"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Add legacy sdkmanager path for Buildozer
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK/tools/bin"
+          ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"
       - name: Build debug APK
         run: buildozer android debug
       - name: Upload APK

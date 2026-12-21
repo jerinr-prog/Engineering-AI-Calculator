@@ -4,7 +4,7 @@ package.name = engineeringaicalculator
 package.domain = com.example
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,txt
-version = 0.1.0
+version = 0.2.0
 requirements = python3==3.11.9,hostpython3==3.11.9,kivy==2.3.1,sympy
 orientation = portrait
 fullscreen = 0

@@ -1,4 +1,6 @@
 from kivy.app import App
+from kivy.uix.label import Label
+import traceback
 from kivy.animation import Animation
 from kivy.core.window import Window
 from kivy.metrics import dp, sp
@@ -254,7 +256,25 @@ class EngineeringCalculatorApp(App):
     title = "Engineering AI Calculator"
 
     def build(self):
-        return CalculatorRoot()
+        try:
+            return CalculatorRoot()
+        except BaseException:
+            details = traceback.format_exc()
+            try:
+                with open(self.user_data_dir + "/startup_error.txt", "w", encoding="utf-8") as log:
+                    log.write(details)
+            except Exception:
+                pass
+            # Keep the process alive and show the startup exception instead of
+            # silently returning to the launcher after a Python UI error.
+            return Label(
+                text="STARTUP ERROR\\n\\n" + details[-3500:],
+                color=(1, 1, 1, 1),
+                font_size="12sp",
+                halign="left",
+                valign="top",
+                text_size=(None, None),
+            )
 
 
 if __name__ == "__main__":

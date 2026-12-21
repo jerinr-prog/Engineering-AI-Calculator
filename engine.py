@@ -105,7 +105,7 @@ def _symbolic(expression, variable):
     # Android app launch independent from the optional symbolic runtime import.
     try:
         from sympy import (
-            Symbol, diff, integrate as sym_integrate, solve,
+            Symbol, Eq, diff, integrate as sym_integrate, solve,
             sin, cos, tan, asin, acos, atan, sqrt, log, exp, pi, E
         )
     except Exception as exc:
@@ -150,11 +150,11 @@ def _symbolic(expression, variable):
             return fn(*[convert(arg) for arg in node.args])
         raise ValueError("Unsupported symbolic expression")
 
-    return x, convert(tree)
+    return x, convert(tree), diff, sym_integrate, solve, Eq
 
 
 def differentiate(expression, variable="x"):
-    x, value = _symbolic(expression, variable)
+    x, value, diff, _, _, _ = _symbolic(expression, variable)
     answer = diff(value, x)
     return (
         "DIFFERENTIATION\n"
@@ -165,7 +165,7 @@ def differentiate(expression, variable="x"):
 
 
 def integrate(expression, variable="x"):
-    x, value = _symbolic(expression, variable)
+    x, value, _, sym_integrate, _, _ = _symbolic(expression, variable)
     answer = sym_integrate(value, x)
     return (
         "INTEGRATION\n"
@@ -176,7 +176,7 @@ def integrate(expression, variable="x"):
 
 
 def solve_equation(expression, variable="x"):
-    x, value = _symbolic(expression, variable)
+    x, value, _, _, solve, Eq = _symbolic(expression, variable)
     answers = solve(Eq(value, 0), x)
     return (
         "EQUATION SOLVER\n"

@@ -37,7 +37,10 @@ def _validate_tree(tree):
             if isinstance(node.value, float) and not math.isfinite(node.value):
                 raise ValueError("Number must be finite")
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
-            if isinstance(node.right, ast.Constant) and abs(node.right.value) > _MAX_POWER:
+            if (isinstance(node.right, ast.Constant)
+                    and isinstance(node.right.value, (int, float))
+                    and not isinstance(node.right.value, bool)
+                    and abs(node.right.value) > _MAX_POWER):
                 raise ValueError("Power is too large")
 
 
@@ -49,6 +52,15 @@ def _parse(expression):
     tree = ast.parse(expression.replace("^", "**"), mode="eval")
     _validate_tree(tree)
     return tree
+
+
+def _check_result(value):
+    if isinstance(value, int):
+        if abs(value) > 10 ** 300:
+            raise ValueError("Result is outside the supported numeric range")
+    elif isinstance(value, float) and (not math.isfinite(value) or abs(value) > 1e300):
+        raise ValueError("Result is outside the supported numeric range")
+    return value
 
 
 def _safe_eval(node):
@@ -67,9 +79,7 @@ def _safe_eval(node):
         value = _BINOPS[type(node.op)](left, right)
         if isinstance(value, complex):
             raise ValueError("Complex results are not supported in basic calculation")
-        if isinstance(value, (int, float)) and (not math.isfinite(value) or abs(value) > 1e300):
-            raise ValueError("Result is outside the supported numeric range")
-        return value
+        return _check_result(value)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
         return _UNARY[type(node.op)](_safe_eval(node.operand))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -80,9 +90,7 @@ def _safe_eval(node):
         if node.func.id == "factorial" and (len(args) != 1 or not isinstance(args[0], int) or args[0] < 0 or args[0] > _MAX_FACTORIAL):
             raise ValueError("factorial accepts an integer from 0 to 1000")
         value = fn(*args)
-        if isinstance(value, (int, float)) and (not math.isfinite(value) or abs(value) > 1e300):
-            raise ValueError("Result is outside the supported numeric range")
-        return value
+        return _check_result(value)
     raise ValueError("Unsupported expression")
 
 

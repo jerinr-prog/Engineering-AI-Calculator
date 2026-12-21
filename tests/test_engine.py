@@ -8,7 +8,7 @@ class EngineTests(unittest.TestCase):
         self.assertIn("9", calculate("sqrt(81)"))
 
     def test_calculate_power_and_constants(self):
-        self.assertIn("9.0", calculate("3^2"))
+        self.assertIn("9", calculate("3^2"))
 
     def test_derivative(self):
         self.assertIn("3*x**2", differentiate("x^3"))

@@ -2,11 +2,6 @@ import ast
 import math
 import operator
 
-from sympy import (
-    Symbol, Eq, diff, integrate as sym_integrate, solve,
-    sin, cos, tan, asin, acos, atan, sqrt, log, exp, pi, E
-)
-
 _ALLOWED_FUNCS = {
     "sin": math.sin, "cos": math.cos, "tan": math.tan,
     "asin": math.asin, "acos": math.acos, "atan": math.atan,
@@ -106,6 +101,17 @@ def calculate(expression):
 
 
 def _symbolic(expression, variable):
+    # Load SymPy only when a symbolic operation is requested. This keeps the
+    # Android app launch independent from the optional symbolic runtime import.
+    try:
+        from sympy import (
+            Symbol, diff, integrate as sym_integrate, solve,
+            sin, cos, tan, asin, acos, atan, sqrt, log, exp, pi, E
+        )
+    except Exception as exc:
+        raise ValueError(
+            "Symbolic mathematics is unavailable on this device: " + str(exc)
+        ) from exc
     if not isinstance(variable, str) or not variable.isidentifier() or len(variable) > 32:
         raise ValueError("Variable must be a valid symbol, such as x or t")
     tree = _parse(expression)

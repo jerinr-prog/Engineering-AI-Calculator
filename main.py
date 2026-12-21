@@ -45,7 +45,7 @@ class Surface(BoxLayout):
         self._color.rgba = self.color
 
 
-class ActionButton(Button):
+class CalcActionButton(Button):
     accent = ListProperty(ACCENT)
 
     def __init__(self, **kwargs):
@@ -114,7 +114,7 @@ class CalculatorRoot(BoxLayout):
         self.mode_row.bind(minimum_width=self.mode_row.setter("width"))
         self.mode_buttons = {}
         for caption, mode in self.MODES:
-            button = ActionButton(text=caption, size_hint=(None, 1), width=dp(112),
+            button = CalcActionButton(text=caption, size_hint=(None, 1), width=dp(112),
                                   font_size=sp(12), accent=PANEL_ALT)
             button.bind(on_release=lambda _b, m=mode: self.set_mode(m))
             self.mode_buttons[mode] = button
@@ -176,9 +176,9 @@ class CalculatorRoot(BoxLayout):
         self.workspace.add_widget(input_card)
 
         actions = BoxLayout(size_hint_y=None, height=dp(48), spacing=dp(9))
-        run_btn = ActionButton(text="RUN ANALYSIS  →", font_size=sp(13), accent=ACCENT)
+        run_btn = CalcActionButton(text="RUN ANALYSIS  →", font_size=sp(13), accent=ACCENT)
         run_btn.bind(on_release=self.run_analysis)
-        clear_btn = ActionButton(text="CLEAR", font_size=sp(12), accent=PANEL_ALT,
+        clear_btn = CalcActionButton(text="CLEAR", font_size=sp(12), accent=PANEL_ALT,
                                  size_hint_x=0.34)
         clear_btn.bind(on_release=self.clear)
         actions.add_widget(run_btn)

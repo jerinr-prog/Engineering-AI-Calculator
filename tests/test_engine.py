@@ -1,20 +1,50 @@
 import unittest
+
 from engine import calculate, differentiate, integrate, solve_equation, electrical
+
 
 class EngineTests(unittest.TestCase):
     def test_calculate(self):
         self.assertIn("9", calculate("sqrt(81)"))
+
+    def test_calculate_power_and_constants(self):
+        self.assertIn("9.0", calculate("3^2"))
+
     def test_derivative(self):
         self.assertIn("3*x**2", differentiate("x^3"))
+
     def test_integral(self):
         self.assertIn("x**3", integrate("3*x^2"))
+
     def test_solve(self):
         self.assertIn("2", solve_equation("x^2 - 4"))
+
     def test_electrical(self):
-        self.assertIn("6 Ω", electrical("V=12,I=2"))
+        self.assertIn("6 ohm", electrical("V=12,I=2"))
+
+    def test_zero_current_is_reported_not_crash(self):
+        self.assertIn("undefined", electrical("V=12,I=0"))
+
     def test_rejects_unsafe_symbolic_input(self):
         with self.assertRaises(Exception):
             differentiate("__import__('os').system('echo unsafe')")
+
+    def test_rejects_boolean_constants(self):
+        with self.assertRaises(ValueError):
+            calculate("True + 1")
+
+    def test_rejects_non_finite_electrical_input(self):
+        with self.assertRaises(ValueError):
+            electrical("V=nan,I=2")
+
+    def test_rejects_duplicate_electrical_input(self):
+        with self.assertRaises(ValueError):
+            electrical("V=12,V=24")
+
+    def test_rejects_excessive_power(self):
+        with self.assertRaises(ValueError):
+            calculate("2^1001")
+
 
 if __name__ == "__main__":
     unittest.main()

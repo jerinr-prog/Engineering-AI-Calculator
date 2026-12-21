@@ -1,59 +1,129 @@
 import ast
 import math
 import operator
-from sympy import (Symbol, Eq, diff, integrate as sym_integrate, solve,
-    sin, cos, tan, asin, acos, atan, sqrt, log, exp, pi, E)
 
-_ALLOWED_FUNCS = {"sin": math.sin, "cos": math.cos, "tan": math.tan,
-    "asin": math.asin, "acos": math.acos, "atan": math.atan, "sqrt": math.sqrt,
-    "log": math.log, "log10": math.log10, "exp": math.exp, "abs": abs,
-    "floor": math.floor, "ceil": math.ceil, "factorial": math.factorial}
+from sympy import (
+    Symbol, Eq, diff, integrate as sym_integrate, solve,
+    sin, cos, tan, asin, acos, atan, sqrt, log, exp, pi, E
+)
+
+_ALLOWED_FUNCS = {
+    "sin": math.sin, "cos": math.cos, "tan": math.tan,
+    "asin": math.asin, "acos": math.acos, "atan": math.atan,
+    "sqrt": math.sqrt, "log": math.log, "log10": math.log10,
+    "exp": math.exp, "abs": abs, "floor": math.floor,
+    "ceil": math.ceil, "factorial": math.factorial,
+}
 _ALLOWED_CONSTS = {"pi": math.pi, "e": math.e}
-_BINOPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-    ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
+_BINOPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub,
+    ast.Mult: operator.mul, ast.Div: operator.truediv,
+    ast.Pow: operator.pow, ast.Mod: operator.mod,
+}
 _UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+_MAX_AST_NODES = 160
+_MAX_POWER = 1000
+_MAX_FACTORIAL = 1000
+
+
+def _validate_tree(tree):
+    nodes = list(ast.walk(tree))
+    if len(nodes) > _MAX_AST_NODES:
+        raise ValueError("Expression is too long or complex")
+    for node in nodes:
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise ValueError("Only real numeric constants are allowed")
+            if isinstance(node.value, float) and not math.isfinite(node.value):
+                raise ValueError("Number must be finite")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if isinstance(node.right, ast.Constant) and abs(node.right.value) > _MAX_POWER:
+                raise ValueError("Power is too large")
+
+
+def _parse(expression):
+    if not isinstance(expression, str) or not expression.strip():
+        raise ValueError("Enter a mathematical expression")
+    if len(expression) > 500:
+        raise ValueError("Expression is too long (maximum 500 characters)")
+    tree = ast.parse(expression.replace("^", "**"), mode="eval")
+    _validate_tree(tree)
+    return tree
 
 
 def _safe_eval(node):
-    if isinstance(node, ast.Expression): return _safe_eval(node.body)
-    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)): return node.value
+    if isinstance(node, ast.Expression):
+        return _safe_eval(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return node.value
     if isinstance(node, ast.Name):
-        if node.id in _ALLOWED_CONSTS: return _ALLOWED_CONSTS[node.id]
+        if node.id in _ALLOWED_CONSTS:
+            return _ALLOWED_CONSTS[node.id]
         raise ValueError("Unknown name: " + node.id)
     if isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
-        return _BINOPS[type(node.op)](_safe_eval(node.left), _safe_eval(node.right))
+        left, right = _safe_eval(node.left), _safe_eval(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > _MAX_POWER:
+            raise ValueError("Power is too large")
+        value = _BINOPS[type(node.op)](left, right)
+        if isinstance(value, complex):
+            raise ValueError("Complex results are not supported in basic calculation")
+        if isinstance(value, (int, float)) and (not math.isfinite(value) or abs(value) > 1e300):
+            raise ValueError("Result is outside the supported numeric range")
+        return value
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
         return _UNARY[type(node.op)](_safe_eval(node.operand))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         fn = _ALLOWED_FUNCS.get(node.func.id)
-        if fn is None or node.keywords: raise ValueError("Function not allowed")
-        return fn(*[_safe_eval(arg) for arg in node.args])
+        if fn is None or node.keywords:
+            raise ValueError("Function not allowed")
+        args = [_safe_eval(arg) for arg in node.args]
+        if node.func.id == "factorial" and (len(args) != 1 or not isinstance(args[0], int) or args[0] < 0 or args[0] > _MAX_FACTORIAL):
+            raise ValueError("factorial accepts an integer from 0 to 1000")
+        value = fn(*args)
+        if isinstance(value, (int, float)) and (not math.isfinite(value) or abs(value) > 1e300):
+            raise ValueError("Result is outside the supported numeric range")
+        return value
     raise ValueError("Unsupported expression")
 
 
 def calculate(expression):
-    expression = expression.replace("^", "**")
-    value = _safe_eval(ast.parse(expression, mode="eval"))
-    return ("[b]Calculation[/b]\\n" f"Expression: {expression}\\n\\n"
-        "[b]Result[/b]\\n" f"{value}\\n\\n"
-        "[i]Supported: +, -, ×, ÷, powers, sin, cos, tan, log, sqrt, exp, pi, e.[/i]")
+    tree = _parse(expression)
+    value = _safe_eval(tree)
+    return (
+        "SCIENTIFIC CALCULATION\n"
+        f"Expression: {expression.strip()}\n\n"
+        f"RESULT\n{value}\n\n"
+        "Supported: +, -, *, /, powers, modulo, sin, cos, tan, log, sqrt, exp, pi and e."
+    )
 
 
 def _symbolic(expression, variable):
-    if not variable.isidentifier(): raise ValueError("Variable must be a valid symbol, such as x or t")
-    expression = expression.replace("^", "**"); x = Symbol(variable)
-    functions = {"sin": sin, "cos": cos, "tan": tan, "asin": asin, "acos": acos,
-        "atan": atan, "sqrt": sqrt, "log": log, "exp": exp}
-    binary = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-        ast.Div: operator.truediv, ast.Pow: operator.pow}
+    if not isinstance(variable, str) or not variable.isidentifier() or len(variable) > 32:
+        raise ValueError("Variable must be a valid symbol, such as x or t")
+    tree = _parse(expression)
+    x = Symbol(variable)
+    functions = {
+        "sin": sin, "cos": cos, "tan": tan, "asin": asin,
+        "acos": acos, "atan": atan, "sqrt": sqrt, "log": log, "exp": exp,
+    }
+    binary = {
+        ast.Add: operator.add, ast.Sub: operator.sub,
+        ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow,
+    }
     unary = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
     def convert(node):
-        if isinstance(node, ast.Expression): return convert(node.body)
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)): return node.value
+        if isinstance(node, ast.Expression):
+            return convert(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return node.value
         if isinstance(node, ast.Name):
-            if node.id == variable: return x
-            if node.id == "pi": return pi
-            if node.id == "E": return E
+            if node.id == variable:
+                return x
+            if node.id == "pi":
+                return pi
+            if node.id == "E":
+                return E
             raise ValueError("Unknown symbol: " + node.id)
         if isinstance(node, ast.BinOp) and type(node.op) in binary:
             return binary[type(node.op)](convert(node.left), convert(node.right))
@@ -61,57 +131,89 @@ def _symbolic(expression, variable):
             return unary[type(node.op)](convert(node.operand))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             fn = functions.get(node.func.id)
-            if fn is None or node.keywords: raise ValueError("Function not allowed")
+            if fn is None or node.keywords:
+                raise ValueError("Function not allowed")
             return fn(*[convert(arg) for arg in node.args])
         raise ValueError("Unsupported symbolic expression")
-    return x, convert(ast.parse(expression, mode="eval"))
+
+    return x, convert(tree)
 
 
 def differentiate(expression, variable="x"):
-    x, value = _symbolic(expression, variable); answer = diff(value, x)
-    return (f"[b]Differentiation[/b]\\nGiven: f({variable}) = {value}\\n"
-        f"Rule: d/d{variable} [f({variable})]\\n\\n[b]Working[/b]\\n"
-        f"Differentiate each term with respect to {variable}.\\n\\n[b]Answer[/b]\\nf'({variable}) = {answer}")
+    x, value = _symbolic(expression, variable)
+    answer = diff(value, x)
+    return (
+        "DIFFERENTIATION\n"
+        f"Given: f({variable}) = {value}\n"
+        f"Working: differentiate with respect to {variable}.\n\n"
+        f"ANSWER\nf'({variable}) = {answer}"
+    )
 
 
 def integrate(expression, variable="x"):
-    x, value = _symbolic(expression, variable); answer = sym_integrate(value, x)
-    return (f"[b]Integration[/b]\\nGiven: ∫ ({value}) d{variable}\\n\\n"
-        f"[b]Working[/b]\\nApply standard integration rules.\\n\\n[b]Answer[/b]\\n{answer} + C")
+    x, value = _symbolic(expression, variable)
+    answer = sym_integrate(value, x)
+    return (
+        "INTEGRATION\n"
+        f"Given: integral of ({value}) d{variable}\n"
+        "Working: apply standard integration rules.\n\n"
+        f"ANSWER\n{answer} + C"
+    )
 
 
 def solve_equation(expression, variable="x"):
-    x, value = _symbolic(expression, variable); answers = solve(Eq(value, 0), x)
-    return (f"[b]Equation solving[/b]\\nEquation: {value} = 0\\nUnknown: {variable}\\n\\n"
-        f"[b]Solution[/b]\\n{answers}")
+    x, value = _symbolic(expression, variable)
+    answers = solve(Eq(value, 0), x)
+    return (
+        "EQUATION SOLVER\n"
+        f"Equation: {value} = 0\nUnknown: {variable}\n\n"
+        f"SOLUTION\n{answers}"
+    )
 
 
 def electrical(raw):
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("Enter comma-separated values such as V=12, I=2")
+    if len(raw) > 300:
+        raise ValueError("Electrical input is too long")
     values = {}
     for item in raw.split(","):
-        if "=" not in item: raise ValueError("Use comma-separated inputs such as V=12, I=2")
-        key, val = item.split("=", 1); key = key.strip().upper()
-        if key not in {"V", "I", "R", "P"}: raise ValueError("Allowed symbols: V, I, R, P")
-        values[key] = float(val.strip())
-    lines = ["[b]Electrical analysis[/b]", "Given: " +
-        ", ".join(f"{k} = {v:g}" for k, v in values.items()), ""]
+        if "=" not in item:
+            raise ValueError("Use comma-separated inputs such as V=12, I=2")
+        key, val = item.split("=", 1)
+        key = key.strip().upper()
+        if key not in {"V", "I", "R", "P"}:
+            raise ValueError("Allowed symbols: V, I, R, P")
+        if key in values:
+            raise ValueError("Duplicate input: " + key)
+        try:
+            number = float(val.strip())
+        except ValueError as exc:
+            raise ValueError("Invalid numeric value for " + key) from exc
+        if not math.isfinite(number):
+            raise ValueError("Values must be finite numbers")
+        values[key] = number
+
+    lines = ["DC ELECTRICAL ANALYSIS", "Given: " +
+             ", ".join(f"{k} = {v:g}" for k, v in values.items()), ""]
     if "V" in values and "I" in values:
         v, i = values["V"], values["I"]
-        lines += ["[b]Ohm's law[/b]", "V = I × R",
-            f"R = V / I = {v:g} / {i:g} = {v/i:g} Ω" if i else "R is undefined when I = 0",
-            f"P = V × I = {v*i:g} W", ""]
+        lines += ["OHM'S LAW", "V = I x R",
+                  f"R = V / I = {v:g} / {i:g} = {v/i:g} ohm" if i else "R is undefined when I = 0",
+                  f"P = V x I = {v*i:g} W", ""]
     elif "I" in values and "R" in values:
         i, r = values["I"], values["R"]
-        lines += ["[b]Ohm's law[/b]", f"V = I × R = {i:g} × {r:g} = {i*r:g} V",
-            f"P = I²R = {i*i*r:g} W", ""]
+        lines += ["OHM'S LAW", f"V = I x R = {i:g} x {r:g} = {i*r:g} V",
+                  f"P = I^2 R = {i*i*r:g} W", ""]
     elif "V" in values and "R" in values:
         v, r = values["V"], values["R"]
-        lines += ["[b]Ohm's law[/b]", f"I = V / R = {v:g} / {r:g} = {v/r:g} A" if r else "I is undefined when R = 0",
-            f"P = V²/R = {v*v/r:g} W" if r else "P is undefined when R = 0", ""]
+        lines += ["OHM'S LAW", f"I = V / R = {v:g} / {r:g} = {v/r:g} A" if r else "I is undefined when R = 0",
+                  f"P = V^2 / R = {v*v/r:g} W" if r else "P is undefined when R = 0", ""]
     elif "P" in values and "V" in values:
         p, v = values["P"], values["V"]
-        lines += ["[b]Power relation[/b]", f"I = P / V = {p/v:g} A" if v else "I is undefined when V = 0",
-            f"R = V²/P = {v*v/p:g} Ω" if p else "R is undefined when P = 0", ""]
-    else: lines += ["Enter at least one supported pair: V and I, I and R, V and R, or P and V."]
-    lines.append("[i]Assumes ideal DC values. AC power factor and RMS/phasor analysis are not included in this first version.[/i]")
-    return "\\n".join(lines)
+        lines += ["POWER RELATION", f"I = P / V = {p/v:g} A" if v else "I is undefined when V = 0",
+                  f"R = V^2 / P = {v*v/p:g} ohm" if p else "R is undefined when P = 0", ""]
+    else:
+        lines += ["Enter a supported pair: V and I, I and R, V and R, or P and V."]
+    lines.append("Assumption: ideal DC values. AC power factor and RMS/phasor analysis are not included.")
+    return "\n".join(lines)

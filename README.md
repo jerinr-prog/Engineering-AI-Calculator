@@ -14,7 +14,7 @@ A Python/Kivy Android calculator for mathematics and introductory electrical eng
 This is an evolving engineering calculator, not a conversational AI model or a validated engineering design package. AC phasor analysis, three-phase systems, graph plotting, matrices and differential-equation modules are not yet included. Independently verify safety-critical engineering results.
 
 ## Build and test
-The GitHub Actions workflow runs the calculation-engine regression tests before building the Android debug APK. It runs for pushes to `main` and `enhancement/**` branches.
+The GitHub Actions workflow runs the calculation-engine regression tests before building the Android debug APK. It runs for pushes to `main`, `enhancement/**`, and `maintenance/**` branches.
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Android APK**.

@@ -9,4 +9,4 @@
 - Reject extra electrical inputs that would otherwise be silently ignored, and guard derived DC results against numeric overflow.
 
 ### Validation
-- Android build and full regression validation are pending for this maintenance branch.
+- 29 regression tests passed and the ARM64 Android debug APK build completed successfully on 2026-12-22. Physical-device installation and runtime checks remain pending.

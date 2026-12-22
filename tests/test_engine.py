@@ -58,5 +58,11 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate("abs(" + "9" * 400 + ")")
 
+    def test_equation_identity_reports_all_real_values(self):
+        self.assertIn("All real values", solve_equation("x - x"))
+
+    def test_equation_constant_reports_no_solution(self):
+        self.assertIn("No solution", solve_equation("5"))
+
 if __name__ == "__main__":
     unittest.main()

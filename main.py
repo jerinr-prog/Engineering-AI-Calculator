@@ -288,7 +288,7 @@ class EngineeringCalculatorApp(App):
             # Keep the process alive and show the startup exception instead of
             # silently returning to the launcher after a Python UI error.
             return Label(
-                text="STARTUP ERROR\\n\\n" + details[-3500:],
+                text="STARTUP ERROR\n\n" + details[-3500:],
                 color=(1, 1, 1, 1),
                 font_size="12sp",
                 halign="left",

@@ -86,6 +86,7 @@ class CalculatorRoot(BoxLayout):
         super().__init__(orientation="vertical", padding=dp(15), spacing=dp(12), **kwargs)
         Window.clearcolor = BG
         self.mode = "calculate"
+        self.angle_unit = "rad"
         self._build_header()
         self._build_mode_bar()
         self._build_workspace()
@@ -176,6 +177,11 @@ class CalculatorRoot(BoxLayout):
         self.workspace.add_widget(input_card)
 
         actions = BoxLayout(size_hint_y=None, height=dp(48), spacing=dp(9))
+        if mode == "calculate":
+            self.angle_button = CalcActionButton(text="RAD", font_size=sp(11), accent=PANEL_ALT,
+                                                 size_hint_x=0.25)
+            self.angle_button.bind(on_release=self.toggle_angle_unit)
+            actions.add_widget(self.angle_button)
         run_btn = CalcActionButton(text="RUN ANALYSIS  →", font_size=sp(13), accent=ACCENT)
         run_btn.bind(on_release=self.run_analysis)
         clear_btn = CalcActionButton(text="CLEAR", font_size=sp(12), accent=PANEL_ALT,
@@ -215,6 +221,11 @@ class CalculatorRoot(BoxLayout):
     def _resize_output_width(self, *_):
         self._resize_output()
 
+    def toggle_angle_unit(self, *_):
+        self.angle_unit = "deg" if self.angle_unit == "rad" else "rad"
+        if hasattr(self, "angle_button"):
+            self.angle_button.text = self.angle_unit.upper()
+
     def run_analysis(self, *_):
         expression = self.expression.text.strip()
         variable = self.variable.text.strip() or "x"
@@ -223,7 +234,7 @@ class CalculatorRoot(BoxLayout):
             return
         try:
             if self.mode == "calculate":
-                result = calculate(expression)
+                result = calculate(expression, self.angle_unit)
             elif self.mode == "differentiate":
                 result = differentiate(expression, variable)
             elif self.mode == "integrate":

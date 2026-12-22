@@ -214,25 +214,31 @@ def electrical(raw):
             raise ValueError("Values must be finite numbers")
         values[key] = number
 
+    if len(values) > 2:
+        raise ValueError("Enter exactly two known values to avoid ignoring extra inputs")
+
+    def fmt(value):
+        return f"{_check_result(value):g}"
+
     lines = ["DC ELECTRICAL ANALYSIS", "Given: " +
              ", ".join(f"{k} = {v:g}" for k, v in values.items()), ""]
     if "V" in values and "I" in values:
         v, i = values["V"], values["I"]
         lines += ["OHM'S LAW", "V = I x R",
-                  f"R = V / I = {v:g} / {i:g} = {v/i:g} ohm" if i else "R is undefined when I = 0",
-                  f"P = V x I = {v*i:g} W", ""]
+                  f"R = V / I = {v:g} / {i:g} = {fmt(v/i)} ohm" if i else "R is undefined when I = 0",
+                  f"P = V x I = {fmt(v*i)} W", ""]
     elif "I" in values and "R" in values:
         i, r = values["I"], values["R"]
-        lines += ["OHM'S LAW", f"V = I x R = {i:g} x {r:g} = {i*r:g} V",
-                  f"P = I^2 R = {i*i*r:g} W", ""]
+        lines += ["OHM'S LAW", f"V = I x R = {i:g} x {r:g} = {fmt(i*r)} V",
+                  f"P = I^2 R = {fmt(i*i*r)} W", ""]
     elif "V" in values and "R" in values:
         v, r = values["V"], values["R"]
-        lines += ["OHM'S LAW", f"I = V / R = {v:g} / {r:g} = {v/r:g} A" if r else "I is undefined when R = 0",
-                  f"P = V^2 / R = {v*v/r:g} W" if r else "P is undefined when R = 0", ""]
+        lines += ["OHM'S LAW", f"I = V / R = {v:g} / {r:g} = {fmt(v/r)} A" if r else "I is undefined when R = 0",
+                  f"P = V^2 / R = {fmt(v*v/r)} W" if r else "P is undefined when R = 0", ""]
     elif "P" in values and "V" in values:
         p, v = values["P"], values["V"]
-        lines += ["POWER RELATION", f"I = P / V = {p/v:g} A" if v else "I is undefined when V = 0",
-                  f"R = V^2 / P = {v*v/p:g} ohm" if p else "R is undefined when P = 0", ""]
+        lines += ["POWER RELATION", f"I = P / V = {fmt(p/v)} A" if v else "I is undefined when V = 0",
+                  f"R = V^2 / P = {fmt(v*v/p)} ohm" if p else "R is undefined when P = 0", ""]
     else:
         lines += ["Enter a supported pair: V and I, I and R, V and R, or P and V."]
     lines.append("Assumption: ideal DC values. AC power factor and RMS/phasor analysis are not included.")

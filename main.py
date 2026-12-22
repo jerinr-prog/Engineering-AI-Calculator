@@ -186,7 +186,7 @@ class CalculatorRoot(BoxLayout):
 
         actions = BoxLayout(size_hint_y=None, height=dp(48), spacing=dp(9))
         if mode == "calculate":
-            self.angle_button = CalcActionButton(text="RAD", font_size=sp(11), accent=PANEL_ALT,
+            self.angle_button = CalcActionButton(text=self.angle_unit.upper(), font_size=sp(11), accent=PANEL_ALT,
                                                  size_hint_x=0.25)
             self.angle_button.bind(on_release=self.toggle_angle_unit)
             actions.add_widget(self.angle_button)

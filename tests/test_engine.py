@@ -41,6 +41,14 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             electrical("V=12,V=24")
 
+    def test_rejects_extra_electrical_inputs_instead_of_ignoring_them(self):
+        with self.assertRaises(ValueError):
+            electrical("V=12,I=2,R=100")
+
+    def test_rejects_overflowing_electrical_result(self):
+        with self.assertRaises(ValueError):
+            electrical("V=1e308,I=1e308")
+
     def test_rejects_excessive_power(self):
         with self.assertRaises(ValueError):
             calculate("2^1001")

@@ -1,5 +1,4 @@
 from kivy.app import App
-from kivy.uix.label import Label
 import traceback
 from kivy.animation import Animation
 from kivy.core.window import Window
@@ -7,7 +6,6 @@ from kivy.metrics import dp, sp
 from kivy.properties import ListProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
-from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
@@ -102,9 +100,9 @@ class CalculatorRoot(BoxLayout):
         brand.add_widget(Label(text="CALCULATOR  •  MATHEMATICS & ELECTRICAL",
             color=MUTED, font_size=sp(9), halign="left", valign="top", size_hint_y=0.42))
         header.add_widget(brand)
-        badge = Surface(size_hint=(None, None), size=(dp(68), dp(30)), radius=14,
+        badge = Surface(size_hint=(None, None), size=(dp(82), dp(30)), radius=14,
                         color=(0.08, 0.20, 0.25, 1), pos_hint={"center_y": 0.5})
-        badge.add_widget(Label(text="PRO", color=GREEN, bold=True, font_size=sp(11)))
+        badge.add_widget(Label(text="OFFLINE", color=GREEN, bold=True, font_size=sp(11)))
         header.add_widget(badge)
         self.add_widget(header)
 

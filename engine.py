@@ -58,9 +58,9 @@ def _check_result(value):
     return value
 
 
-def _safe_eval(node):
+def _safe_eval(node, angle_unit="rad"):
     if isinstance(node, ast.Expression):
-        return _safe_eval(node.body)
+        return _safe_eval(node.body, angle_unit)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
         # Apply the same numeric range guard to literal values as to computed
         # results; otherwise a long integer literal can bypass _check_result.
@@ -70,7 +70,7 @@ def _safe_eval(node):
             return _ALLOWED_CONSTS[node.id]
         raise ValueError("Unknown name: " + node.id)
     if isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
-        left, right = _safe_eval(node.left), _safe_eval(node.right)
+        left, right = _safe_eval(node.left, angle_unit), _safe_eval(node.right, angle_unit)
         if isinstance(node.op, ast.Pow) and abs(right) > _MAX_POWER:
             raise ValueError("Power is too large")
         value = _BINOPS[type(node.op)](left, right)
@@ -78,12 +78,16 @@ def _safe_eval(node):
             raise ValueError("Complex results are not supported in basic calculation")
         return _check_result(value)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
-        return _check_result(_UNARY[type(node.op)](_safe_eval(node.operand)))
+        return _check_result(_UNARY[type(node.op)](_safe_eval(node.operand, angle_unit)))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         fn = _ALLOWED_FUNCS.get(node.func.id)
         if fn is None or node.keywords:
             raise ValueError("Function not allowed")
-        args = [_safe_eval(arg) for arg in node.args]
+        args = [_safe_eval(arg, angle_unit) for arg in node.args]
+        if node.func.id in {"sin", "cos", "tan"} and angle_unit == "deg":
+            args = [math.radians(arg) for arg in args]
+        if node.func.id in {"asin", "acos", "atan"} and angle_unit == "deg":
+            return _check_result(math.degrees(fn(*args)))
         if node.func.id == "factorial" and (len(args) != 1 or not isinstance(args[0], int) or args[0] < 0 or args[0] > _MAX_FACTORIAL):
             raise ValueError("factorial accepts an integer from 0 to 1000")
         value = fn(*args)
@@ -91,13 +95,16 @@ def _safe_eval(node):
     raise ValueError("Unsupported expression")
 
 
-def calculate(expression):
+def calculate(expression, angle_unit="rad"):
+    if angle_unit not in {"rad", "deg"}:
+        raise ValueError("Angle unit must be rad or deg")
     tree = _parse(expression)
-    value = _safe_eval(tree)
+    value = _safe_eval(tree, angle_unit)
     return (
         "SCIENTIFIC CALCULATION\n"
         f"Expression: {expression.strip()}\n\n"
         f"RESULT\n{value}\n\n"
+        f"Angle mode: {angle_unit.upper()}\\n"
         "Supported: +, -, *, /, powers, modulo, sin, cos, tan, log, sqrt, exp, pi and e."
     )
 

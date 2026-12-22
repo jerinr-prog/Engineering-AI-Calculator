@@ -94,6 +94,10 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate("9" * 400)
 
+    def test_rejects_oversized_integer_in_symbolic_expression(self):
+        with self.assertRaises(ValueError):
+            differentiate(("9" * 400) + "*x")
+
     def test_rejects_out_of_range_unary_result(self):
         with self.assertRaises(ValueError):
             calculate("-(" + "9" * 400 + ")")

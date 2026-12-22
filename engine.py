@@ -179,11 +179,15 @@ def integrate(expression, variable="x"):
 
 def solve_equation(expression, variable="x"):
     x, value, _, _, solve, Eq = _symbolic(expression, variable)
-    answers = solve(Eq(value, 0), x)
+    if value == 0:
+        solution_text = "All real values are solutions."
+    else:
+        answers = solve(Eq(value, 0), x)
+        solution_text = str(answers) if answers else "No solution found."
     return (
         "EQUATION SOLVER\n"
         f"Equation: {value} = 0\nUnknown: {variable}\n\n"
-        f"SOLUTION\n{answers}"
+        f"SOLUTION\n{solution_text}"
     )
 
 

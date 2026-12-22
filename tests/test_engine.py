@@ -23,6 +23,18 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             calculate("sin(90)", "grads")
 
+    def test_square_root_of_negative_number_is_rejected(self):
+        with self.assertRaises(ValueError):
+            calculate("sqrt(-1)")
+
+    def test_division_by_zero_is_rejected(self):
+        with self.assertRaises(ZeroDivisionError):
+            calculate("12/0")
+
+    def test_factorial_limit_is_enforced(self):
+        with self.assertRaises(ValueError):
+            calculate("factorial(1001)")
+
     def test_derivative(self):
         self.assertIn("3*x**2", differentiate("x^3"))
 

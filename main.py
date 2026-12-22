@@ -268,11 +268,11 @@ class CalculatorRoot(BoxLayout):
             sections = []
             for item in reversed(records):
                 sections.append(
-                    f"{item.get('time', '')}  •  {item.get('mode', '').upper()}\\n"
-                    f"Input: {item.get('expression', '')}\\n"
+                    f"{item.get('time', '')}  •  {item.get('mode', '').upper()}\n"
+                    f"Input: {item.get('expression', '')}\n"
                     f"{item.get('result', '')}"
                 )
-            content_text = "\\n\\n────────────────────\\n\\n".join(sections)
+            content_text = "\n\n────────────────────\n\n".join(sections)
 
         body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(10))
         content = TextInput(

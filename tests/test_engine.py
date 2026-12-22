@@ -46,5 +46,17 @@ class EngineTests(unittest.TestCase):
             calculate("2^1001")
 
 
+    def test_rejects_oversized_integer_literal(self):
+        with self.assertRaises(ValueError):
+            calculate("9" * 400)
+
+    def test_rejects_out_of_range_unary_result(self):
+        with self.assertRaises(ValueError):
+            calculate("-(" + "9" * 400 + ")")
+
+    def test_rejects_oversized_absolute_value(self):
+        with self.assertRaises(ValueError):
+            calculate("abs(" + "9" * 400 + ")")
+
 if __name__ == "__main__":
     unittest.main()

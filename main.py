@@ -1,5 +1,8 @@
 from kivy.app import App
+import json
+import os
 import traceback
+from datetime import datetime
 from kivy.animation import Animation
 from kivy.core.window import Window
 from kivy.metrics import dp, sp
@@ -7,6 +10,7 @@ from kivy.properties import ListProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
+from kivy.uix.popup import Popup
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.graphics import Color, RoundedRectangle
@@ -122,7 +126,6 @@ class CalculatorRoot(BoxLayout):
         self.add_widget(scroller)
 
     def _build_workspace(self):
-        # Keep the complete calculator workspace reachable on short screens.
         self.workspace_scroll = ScrollView(
             do_scroll_x=False, do_scroll_y=True, bar_width=dp(3),
             scroll_type=["bars", "content"])
@@ -197,11 +200,15 @@ class CalculatorRoot(BoxLayout):
         actions.add_widget(clear_btn)
         self.workspace.add_widget(actions)
 
-        result_head = BoxLayout(size_hint_y=None, height=dp(27))
+        result_head = BoxLayout(size_hint_y=None, height=dp(27), spacing=dp(6))
         result_head.add_widget(self._make_label("RESULT & WORKING", 11, MUTED, True, 27))
         self.status = self._make_label("READY", 9, GREEN, True, 27)
         self.status.halign = "right"
         result_head.add_widget(self.status)
+        history_btn = CalcActionButton(text="HISTORY", font_size=sp(9), accent=PANEL_ALT,
+                                       size_hint=(None, None), size=(dp(72), dp(25)))
+        history_btn.bind(on_release=self.show_history)
+        result_head.add_widget(history_btn)
         self.workspace.add_widget(result_head)
 
         result_card = Surface(orientation="vertical", padding=dp(12), color=PANEL,
@@ -233,6 +240,64 @@ class CalculatorRoot(BoxLayout):
         if hasattr(self, "angle_button"):
             self.angle_button.text = self.angle_unit.upper()
 
+    def _history_path(self):
+        return os.path.join(App.get_running_app().user_data_dir, "calculation_history.json")
+
+    def _save_history(self, expression, variable, result):
+        try:
+            path = self._history_path()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            try:
+                with open(path, "r", encoding="utf-8") as file:
+                    records = json.load(file)
+                if not isinstance(records, list):
+                    records = []
+            except (OSError, ValueError, TypeError):
+                records = []
+            records.append({
+                "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "mode": self.mode,
+                "expression": expression,
+                "variable": variable,
+                "angle": self.angle_unit if self.mode == "calculate" else "",
+                "result": str(result)
+            })
+            with open(path, "w", encoding="utf-8") as file:
+                json.dump(records[-50:], file, ensure_ascii=False, indent=2)
+        except Exception:
+            # History is optional; a storage failure must not block calculation.
+            pass
+
+    def show_history(self, *_):
+        try:
+            with open(self._history_path(), "r", encoding="utf-8") as file:
+                records = json.load(file)
+            if not isinstance(records, list):
+                records = []
+        except (OSError, ValueError, TypeError):
+            records = []
+
+        if not records:
+            content_text = "No saved calculations yet. Run a calculation to create history."
+        else:
+            sections = []
+            for item in reversed(records[-50:]):
+                sections.append(
+                    f"{item.get('time', '')}  •  {item.get('mode', '').upper()}\n"
+                    f"Input: {item.get('expression', '')}\n"
+                    f"{item.get('result', '')}"
+                )
+            content_text = "\n\n────────────────────\n\n".join(sections)
+
+        content = TextInput(
+            text=content_text, readonly=True, multiline=True,
+            foreground_color=TEXT, background_color=PANEL,
+            cursor_color=ACCENT, font_size=sp(12),
+            padding=[dp(12), dp(12), dp(12), dp(12)])
+        popup = Popup(title="Calculation history", content=content,
+                      size_hint=(0.94, 0.80), separator_color=ACCENT)
+        popup.open()
+
     def run_analysis(self, *_):
         expression = self.expression.text.strip()
         variable = self.variable.text.strip() or "x"
@@ -251,6 +316,7 @@ class CalculatorRoot(BoxLayout):
             else:
                 result = electrical(expression)
             self.show_result(result, True)
+            self._save_history(expression, variable, result)
         except (ValueError, TypeError, SyntaxError, ZeroDivisionError, OverflowError) as exc:
             self.show_result("Input error: " + str(exc), False)
         except Exception:

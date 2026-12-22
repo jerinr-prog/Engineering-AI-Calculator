@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest build for a branch; older APK builds waste runner time.
+concurrency:
+  group: android-apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-build:
     runs-on: ubuntu-22.04

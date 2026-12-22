@@ -10,6 +10,19 @@ class EngineTests(unittest.TestCase):
     def test_calculate_power_and_constants(self):
         self.assertIn("9", calculate("3^2"))
 
+    def test_sine_uses_radians_by_default(self):
+        self.assertIn("1.0", calculate("sin(pi/2)"))
+
+    def test_sine_degree_mode(self):
+        self.assertIn("1.0", calculate("sin(90)", "deg"))
+
+    def test_inverse_sine_returns_degrees_in_degree_mode(self):
+        self.assertIn("90.0", calculate("asin(1)", "deg"))
+
+    def test_invalid_angle_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            calculate("sin(90)", "grads")
+
     def test_derivative(self):
         self.assertIn("3*x**2", differentiate("x^3"))
 

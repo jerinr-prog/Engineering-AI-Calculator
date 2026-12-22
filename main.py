@@ -274,14 +274,53 @@ class CalculatorRoot(BoxLayout):
                 )
             content_text = "\\n\\n────────────────────\\n\\n".join(sections)
 
+        body = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(10))
         content = TextInput(
             text=content_text, readonly=True, multiline=True,
             foreground_color=TEXT, background_color=PANEL,
             cursor_color=ACCENT, font_size=sp(12),
             padding=[dp(12), dp(12), dp(12), dp(12)])
-        popup = Popup(title="Calculation history", content=content,
+        body.add_widget(content)
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        clear_btn = CalcActionButton(text="CLEAR HISTORY", font_size=sp(10), accent=(0.55, 0.16, 0.20, 1))
+        clear_btn.bind(on_release=self.confirm_clear_history)
+        close_btn = CalcActionButton(text="CLOSE", font_size=sp(10), accent=PANEL_ALT)
+        actions.add_widget(clear_btn)
+        actions.add_widget(close_btn)
+        body.add_widget(actions)
+        popup = Popup(title="Calculation history", content=body,
                       size_hint=(0.94, 0.80), separator_color=ACCENT)
+        close_btn.bind(on_release=popup.dismiss)
+        self.history_popup = popup
         popup.open()
+
+    def confirm_clear_history(self, *_):
+        body = BoxLayout(orientation="vertical", spacing=dp(14), padding=dp(16))
+        body.add_widget(Label(
+            text="Delete all saved calculation history?",
+            color=TEXT, halign="center", valign="middle"))
+        actions = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        cancel_btn = CalcActionButton(text="CANCEL", font_size=sp(11), accent=PANEL_ALT)
+        delete_btn = CalcActionButton(text="DELETE", font_size=sp(11), accent=(0.65, 0.18, 0.22, 1))
+        actions.add_widget(cancel_btn)
+        actions.add_widget(delete_btn)
+        body.add_widget(actions)
+        popup = Popup(title="Confirm deletion", content=body,
+                      size_hint=(0.88, 0.30), separator_color=RED)
+        cancel_btn.bind(on_release=popup.dismiss)
+        delete_btn.bind(on_release=lambda *_: self.clear_history(popup))
+        popup.open()
+
+    def clear_history(self, confirmation_popup):
+        try:
+            self._history_store().clear()
+            if hasattr(self, "history_popup"):
+                self.history_popup.dismiss()
+            confirmation_popup.dismiss()
+            self.show_result("Calculation history cleared.", True)
+        except Exception:
+            confirmation_popup.dismiss()
+            self.show_result("Could not clear calculation history.", False)
 
     def run_analysis(self, *_):
         expression = self.expression.text.strip()

@@ -1,5 +1,4 @@
 from kivy.app import App
-import json
 import os
 import traceback
 from datetime import datetime
@@ -16,6 +15,7 @@ from kivy.uix.textinput import TextInput
 from kivy.graphics import Color, RoundedRectangle
 
 from engine import calculate, differentiate, integrate, solve_equation, electrical
+from history_store import CalculationHistory
 
 
 BG = (0.035, 0.055, 0.09, 1)
@@ -240,54 +240,39 @@ class CalculatorRoot(BoxLayout):
         if hasattr(self, "angle_button"):
             self.angle_button.text = self.angle_unit.upper()
 
-    def _history_path(self):
-        return os.path.join(App.get_running_app().user_data_dir, "calculation_history.json")
+    def _history_store(self):
+        return CalculationHistory(
+            os.path.join(App.get_running_app().user_data_dir, "calculation_history.json"),
+            limit=50,
+        )
 
     def _save_history(self, expression, variable, result):
         try:
-            path = self._history_path()
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            try:
-                with open(path, "r", encoding="utf-8") as file:
-                    records = json.load(file)
-                if not isinstance(records, list):
-                    records = []
-            except (OSError, ValueError, TypeError):
-                records = []
-            records.append({
+            self._history_store().add({
                 "time": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "mode": self.mode,
                 "expression": expression,
                 "variable": variable,
                 "angle": self.angle_unit if self.mode == "calculate" else "",
-                "result": str(result)
+                "result": str(result),
             })
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump(records[-50:], file, ensure_ascii=False, indent=2)
         except Exception:
-            # History is optional; a storage failure must not block calculation.
+            # History is optional; storage failure must never block calculation.
             pass
 
     def show_history(self, *_):
-        try:
-            with open(self._history_path(), "r", encoding="utf-8") as file:
-                records = json.load(file)
-            if not isinstance(records, list):
-                records = []
-        except (OSError, ValueError, TypeError):
-            records = []
-
+        records = self._history_store().load()
         if not records:
             content_text = "No saved calculations yet. Run a calculation to create history."
         else:
             sections = []
-            for item in reversed(records[-50:]):
+            for item in reversed(records):
                 sections.append(
-                    f"{item.get('time', '')}  •  {item.get('mode', '').upper()}\n"
-                    f"Input: {item.get('expression', '')}\n"
+                    f"{item.get('time', '')}  •  {item.get('mode', '').upper()}\\n"
+                    f"Input: {item.get('expression', '')}\\n"
                     f"{item.get('result', '')}"
                 )
-            content_text = "\n\n────────────────────\n\n".join(sections)
+            content_text = "\\n\\n────────────────────\\n\\n".join(sections)
 
         content = TextInput(
             text=content_text, readonly=True, multiline=True,

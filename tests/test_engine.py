@@ -38,6 +38,29 @@ class EngineTests(unittest.TestCase):
     def test_zero_current_is_reported_not_crash(self):
         self.assertIn("undefined", electrical("V=12,I=0"))
 
+    def test_electrical_current_and_resistance_pair(self):
+        result = electrical("I=2,R=5")
+        self.assertIn("10 V", result)
+        self.assertIn("20 W", result)
+
+    def test_electrical_voltage_and_resistance_pair(self):
+        result = electrical("V=12,R=6")
+        self.assertIn("2 A", result)
+        self.assertIn("24 W", result)
+
+    def test_electrical_power_and_voltage_pair(self):
+        result = electrical("P=24,V=12")
+        self.assertIn("2 A", result)
+        self.assertIn("6 ohm", result)
+
+    def test_electrical_zero_power_is_reported_safely(self):
+        result = electrical("P=0,V=12")
+        self.assertIn("0 A", result)
+        self.assertIn("undefined", result)
+
+    def test_unsupported_electrical_pair_is_explained(self):
+        self.assertIn("supported pair", electrical("I=2,P=24"))
+
     def test_rejects_unsafe_symbolic_input(self):
         with self.assertRaises(Exception):
             differentiate("__import__('os').system('echo unsafe')")

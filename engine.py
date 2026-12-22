@@ -31,6 +31,8 @@ def _validate_tree(tree):
                 raise ValueError("Only real numeric constants are allowed")
             if isinstance(node.value, float) and not math.isfinite(node.value):
                 raise ValueError("Number must be finite")
+            if isinstance(node.value, int) and abs(node.value) > 10 ** 300:
+                raise ValueError("Number is outside the supported numeric range")
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
             if (isinstance(node.right, ast.Constant)
                     and isinstance(node.right.value, (int, float))

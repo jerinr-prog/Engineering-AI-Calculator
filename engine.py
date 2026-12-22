@@ -104,7 +104,7 @@ def calculate(expression, angle_unit="rad"):
         "SCIENTIFIC CALCULATION\n"
         f"Expression: {expression.strip()}\n\n"
         f"RESULT\n{value}\n\n"
-        f"Angle mode: {angle_unit.upper()}\\n"
+        f"Angle mode: {angle_unit.upper()}\n"
         "Supported: +, -, *, /, powers, modulo, sin, cos, tan, log, sqrt, exp, pi and e."
     )
 

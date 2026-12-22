@@ -62,7 +62,9 @@ def _safe_eval(node):
     if isinstance(node, ast.Expression):
         return _safe_eval(node.body)
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
-        return node.value
+        # Apply the same numeric range guard to literal values as to computed
+        # results; otherwise a long integer literal can bypass _check_result.
+        return _check_result(node.value)
     if isinstance(node, ast.Name):
         if node.id in _ALLOWED_CONSTS:
             return _ALLOWED_CONSTS[node.id]
@@ -76,7 +78,7 @@ def _safe_eval(node):
             raise ValueError("Complex results are not supported in basic calculation")
         return _check_result(value)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
-        return _UNARY[type(node.op)](_safe_eval(node.operand))
+        return _check_result(_UNARY[type(node.op)](_safe_eval(node.operand)))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         fn = _ALLOWED_FUNCS.get(node.func.id)
         if fn is None or node.keywords:

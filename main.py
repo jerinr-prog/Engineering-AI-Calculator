@@ -124,8 +124,16 @@ class CalculatorRoot(BoxLayout):
         self.add_widget(scroller)
 
     def _build_workspace(self):
-        self.workspace = BoxLayout(orientation="vertical", spacing=dp(10))
-        self.add_widget(self.workspace)
+        # Keep the complete calculator workspace reachable on short screens.
+        self.workspace_scroll = ScrollView(
+            do_scroll_x=False, do_scroll_y=True, bar_width=dp(3),
+            scroll_type=["bars", "content"])
+        self.workspace = BoxLayout(
+            orientation="vertical", spacing=dp(10),
+            size_hint=(1, None))
+        self.workspace.bind(minimum_height=self.workspace.setter("height"))
+        self.workspace_scroll.add_widget(self.workspace)
+        self.add_widget(self.workspace_scroll)
 
     def _build_footer(self):
         footer = BoxLayout(size_hint_y=None, height=dp(25))
@@ -198,7 +206,8 @@ class CalculatorRoot(BoxLayout):
         result_head.add_widget(self.status)
         self.workspace.add_widget(result_head)
 
-        result_card = Surface(orientation="vertical", padding=dp(12), color=PANEL)
+        result_card = Surface(orientation="vertical", padding=dp(12), color=PANEL,
+                              size_hint_y=None, height=dp(190))
         self.output_scroll = ScrollView(do_scroll_x=False, bar_width=dp(3))
         self.output = Label(
             text="Your answer and working will appear here.",

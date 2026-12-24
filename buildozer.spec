@@ -1,5 +1,5 @@
 [app]
-title = Engineering AI Calculator
+title = Engineering Calculator
 package.name = engineeringaicalculator
 package.domain = com.example
 source.dir = .

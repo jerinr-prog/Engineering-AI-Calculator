@@ -98,16 +98,12 @@ class CalculatorRoot(BoxLayout):
     def _build_header(self):
         header = BoxLayout(size_hint_y=None, height=dp(66), spacing=dp(10))
         brand = BoxLayout(orientation="vertical", spacing=dp(2))
-        brand.add_widget(Label(text="[b]ENGINEERING[/b] [color=58A6FF]AI[/color]",
+        brand.add_widget(Label(text="[b]ENGINEERING CALCULATOR[/b]",
             markup=True, color=TEXT, font_size=sp(20), halign="left", valign="bottom",
             size_hint_y=0.58, text_size=(None, None)))
-        brand.add_widget(Label(text="CALCULATOR  •  MATHEMATICS & ELECTRICAL",
+        brand.add_widget(Label(text="MATHEMATICS & ENGINEERING",
             color=MUTED, font_size=sp(9), halign="left", valign="top", size_hint_y=0.42))
         header.add_widget(brand)
-        badge = Surface(size_hint=(None, None), size=(dp(82), dp(30)), radius=14,
-                        color=(0.08, 0.20, 0.25, 1), pos_hint={"center_y": 0.5})
-        badge.add_widget(Label(text="OFFLINE", color=GREEN, bold=True, font_size=sp(11)))
-        header.add_widget(badge)
         self.add_widget(header)
 
     def _build_mode_bar(self):
@@ -361,7 +357,7 @@ class CalculatorRoot(BoxLayout):
 
 
 class EngineeringCalculatorApp(App):
-    title = "Engineering AI Calculator"
+    title = "Engineering Calculator"
 
     def build(self):
         try:
